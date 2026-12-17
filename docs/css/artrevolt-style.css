@@ -769,3 +769,35 @@ body::before {
   pointer-events: none;
   z-index: 2;
 }
+
+
+/* === FOOTER LINKS (Blog · Gallery · Newsletter) === */
+.ar-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+.ar-footer-links a {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--text-muted);
+  border: 1px solid var(--border-dim);
+  padding: 0.45rem 1.1rem;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.ar-footer-links a:hover { color: var(--accent-cyan); border-color: var(--accent-cyan); }
+.ar-footer-links a.ar-footer-cta {
+  color: var(--bg-void);
+  background: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+}
+.ar-footer-links a.ar-footer-cta:hover { background: var(--accent-green); border-color: var(--accent-green); }
+.ar-footer-copy { margin: 0; }
+.ar-dropdown .ar-nav-links a.ar-nav-external { color: var(--accent-gold); }
+.ar-dropdown .ar-nav-links a.ar-nav-external:hover { color: var(--accent-cyan); }

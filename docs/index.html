@@ -705,118 +705,23 @@
       .project-card:nth-child(1) { grid-column: span 2; grid-row: span 1; }
       .about-strip { flex-direction: column; gap: 1.5rem; }
     }
-    /* === LOADING INTRO === */
-    #ar-intro {
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
-      background: var(--bg-void);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 1;
-      transition: opacity 1.2s ease;
+    /* === THEME FILTER EXTRAS === */
+    #industries .ind-tabs { gap: 0.5rem; }
+    #industries .ind-tab { padding: 0.55rem 0.95rem; font-size: 0.9rem; }
+    .ind-tab-count:empty { display: none; }
+    .vault-links {
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.75rem;
+      margin-top: 2rem; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--text-muted);
     }
-    #ar-intro.ar-intro-hide {
-      opacity: 0;
-      pointer-events: none;
+    .vault-links a {
+      color: var(--text-muted); text-decoration: none; border: 1px solid var(--border-dim);
+      padding: 0.45rem 1rem; transition: color 0.2s, border-color 0.2s;
     }
-    #ar-intro video {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: var(--bg-void);
-    }
-    .ar-intro-skip {
-      position: absolute;
-      bottom: 2rem;
-      right: 2rem;
-      padding: 0.5rem 1.25rem;
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 0.78rem;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.7);
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 2px;
-      cursor: pointer;
-      transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-      -webkit-backdrop-filter: blur(4px);
-      backdrop-filter: blur(4px);
-    }
-    .ar-intro-skip:hover {
-      color: #fff;
-      border-color: rgba(255, 255, 255, 0.5);
-      background: rgba(255, 255, 255, 0.1);
-    }
-    html.ar-intro-active,
-    body.ar-intro-active {
-      overflow: hidden;
-    }
+    .vault-links a:hover { color: var(--accent-cyan); border-color: var(--accent-cyan); }
   </style>
 </head>
 <body>
-
-  <!-- LOADING INTRO -->
-  <div id="ar-intro" aria-hidden="true">
-    <video id="ar-intro-video" muted playsinline autoplay preload="auto">
-      <source src="icons/logo-animation.mp4" type="video/mp4" />
-    </video>
-    <button type="button" class="ar-intro-skip" id="ar-intro-skip">Skip &#9654;</button>
-  </div>
-  <script>
-    (function () {
-      var intro = document.getElementById('ar-intro');
-      if (!intro) return;
-      var video = document.getElementById('ar-intro-video');
-      var skip = document.getElementById('ar-intro-skip');
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      // Plays on every load of the homepage. Only skip for reduced-motion users.
-      if (reduce) {
-        if (intro.parentNode) intro.parentNode.removeChild(intro);
-        return;
-      }
-
-      // Back/forward cache restores the page with the intro already removed, so
-      // force a fresh load when the user returns via the browser Back button.
-      window.addEventListener('pageshow', function (e) {
-        if (e.persisted) location.reload();
-      });
-
-      var done = false;
-      function dismiss() {
-        if (done) return;
-        done = true;
-        clearTimeout(autoFade);
-        clearTimeout(safety);
-        intro.classList.add('ar-intro-hide');
-        document.documentElement.classList.remove('ar-intro-active');
-        document.body.classList.remove('ar-intro-active');
-        setTimeout(function () {
-          if (intro && intro.parentNode) intro.parentNode.removeChild(intro);
-        }, 1300);
-      }
-
-      document.documentElement.classList.add('ar-intro-active');
-      document.body.classList.add('ar-intro-active');
-
-      // Start the prolonged fade-out after a brief play, like pressing Skip.
-      var autoFade = setTimeout(dismiss, 2500);
-
-      video.addEventListener('ended', dismiss);
-      skip.addEventListener('click', dismiss);
-
-      // Safety net: never trap the user if the video stalls or autoplay is blocked.
-      var safety = setTimeout(dismiss, 8000);
-
-      var p = video.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(function () { dismiss(); });
-      }
-    })();
-  </script>
 
   <!-- NAVIGATION -->
   <!-- HOVER TRIGGER STRIP -->
@@ -874,7 +779,7 @@
       <ul class="ar-nav-links">
         <li><a href="index.html" class="active">Home</a></li>
         <li><a href="#industries">Work</a></li>
-        <li><a href="/Canvas.html">Canvas</a></li>
+        <li><a href="https://artrevolt.gallery/" class="ar-nav-external">Gallery &amp; Blog &#8599;</a></li>
         <li><a href="/CV_Vasil-Grancharov.html">CV</a></li>
         <li><a href="/Contacts.html">Contact</a></li>
       </ul>
@@ -991,34 +896,67 @@
     </div>
   </section>
 
-  <!-- INDUSTRIES (TABBED) -->
-  <section class="industries-section" id="industries" x-data="{ tab: 'game' }">
+  <!-- WORK — FILTER BY THEME. To tag a project, edit its data-themes (space separated):
+       vfx unreal animation games modeling vr art web -->
+  <section class="industries-section" id="industries"
+           x-data="{
+             theme: 'all',
+             counts: {},
+             init() {
+               const cards = this.$el.querySelectorAll('[data-themes]');
+               const c = { all: cards.length };
+               cards.forEach(el => el.dataset.themes.split(' ').forEach(t => c[t] = (c[t] || 0) + 1));
+               this.counts = c;
+             },
+             show(el) { return this.theme === 'all' || el.dataset.themes.split(' ').includes(this.theme); }
+           }">
     <div class="projects-header">
-      <h2>Industries</h2>
-      <span>// SELECT A FIELD OF EXPERTISE</span>
+      <h2>Work</h2>
+      <span>// FILTER BY THEME</span>
     </div>
 
-    <div class="ind-tabs" role="tablist">
-      <button type="button" class="ind-tab" :class="{ 'active': tab === 'game' }" @click="tab = 'game'">
-        Game Development <span class="ind-tab-count">04</span>
+    <div class="ind-tabs" role="group" aria-label="Filter work by theme">
+      <button type="button" class="ind-tab" :class="{ 'active': theme === 'all' }" @click="theme = 'all'" :aria-pressed="theme === 'all'">
+        All <span class="ind-tab-count" x-text="String(counts['all'] || 0).padStart(2, '0')"></span>
       </button>
-      <button type="button" class="ind-tab" :class="{ 'active': tab === 'vfx' }" @click="tab = 'vfx'">
-        Video &amp; VFX <span class="ind-tab-count">03</span>
+      <button type="button" class="ind-tab" :class="{ 'active': theme === 'vfx' }" @click="theme = 'vfx'" :aria-pressed="theme === 'vfx'">
+        VFX <span class="ind-tab-count" x-text="String(counts['vfx'] || 0).padStart(2, '0')"></span>
       </button>
-      <button type="button" class="ind-tab" :class="{ 'active': tab === 'art' }" @click="tab = 'art'">
-        Art Installations <span class="ind-tab-count">02</span>
+      <button type="button" class="ind-tab" :class="{ 'active': theme === 'unreal' }" @click="theme = 'unreal'" :aria-pressed="theme === 'unreal'">
+        Unreal Engine <span class="ind-tab-count" x-text="String(counts['unreal'] || 0).padStart(2, '0')"></span>
       </button>
-      <button type="button" class="ind-tab" :class="{ 'active': tab === 'ecommerce' }" @click="tab = 'ecommerce'">
-        E-Commerce <span class="ind-tab-count">01</span>
+      <button type="button" class="ind-tab" :class="{ 'active': theme === 'animation' }" @click="theme = 'animation'" :aria-pressed="theme === 'animation'">
+        Animation <span class="ind-tab-count" x-text="String(counts['animation'] || 0).padStart(2, '0')"></span>
+      </button>
+      <button type="button" class="ind-tab" :class="{ 'active': theme === 'games' }" @click="theme = 'games'" :aria-pressed="theme === 'games'">
+        Games <span class="ind-tab-count" x-text="String(counts['games'] || 0).padStart(2, '0')"></span>
+      </button>
+      <button type="button" class="ind-tab" :class="{ 'active': theme === 'modeling' }" @click="theme = 'modeling'" :aria-pressed="theme === 'modeling'">
+        3D Modeling <span class="ind-tab-count" x-text="String(counts['modeling'] || 0).padStart(2, '0')"></span>
+      </button>
+      <button type="button" class="ind-tab" :class="{ 'active': theme === 'vr' }" @click="theme = 'vr'" :aria-pressed="theme === 'vr'">
+        VR &amp; XR <span class="ind-tab-count" x-text="String(counts['vr'] || 0).padStart(2, '0')"></span>
+      </button>
+      <button type="button" class="ind-tab" :class="{ 'active': theme === 'art' }" @click="theme = 'art'" :aria-pressed="theme === 'art'">
+        Art <span class="ind-tab-count" x-text="String(counts['art'] || 0).padStart(2, '0')"></span>
+      </button>
+      <button type="button" class="ind-tab" :class="{ 'active': theme === 'web' }" @click="theme = 'web'" :aria-pressed="theme === 'web'">
+        Web <span class="ind-tab-count" x-text="String(counts['web'] || 0).padStart(2, '0')"></span>
       </button>
     </div>
 
-    <!-- GAME DEVELOPMENT -->
-    <div x-show="tab === 'game'" x-transition.opacity.duration.300ms>
-      <p class="ind-intro">Interactive systems, vehicle mechanics, serious games and level design across Unreal Engine and Unity.</p>
-      <div class="ind-grid">
-        <a class="project-card featured" href="Projects/Speedboat/3d-vehicles.html">
-          <img src="Projects/Speedboat/quick-preview.gif" alt="3D Vehicles" />
+    <div class="ind-grid">
+        <a class="project-card featured" href="https://artrevolt.gallery/blog/bulgaria-in-3d-seamless-terrain.html" data-themes="unreal modeling" x-show="show($el)" target="_blank" rel="noopener">
+          <img src="icons/terrain-research.jpg" alt="Bulgaria in 3D — terrain research" loading="lazy" />
+          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
+          <div class="project-card-overlay">
+            <h3 class="project-card-title">Bulgaria in 3D — terrain research</h3>
+            <p class="project-card-sub">// RESEARCH · REAL ELEVATION DATA · GAEA · WORLD PARTITION</p>
+            <span class="project-card-btn">Read the Research &#8599;</span>
+          </div>
+        </a>
+        <a class="project-card" href="Projects/Speedboat/3d-vehicles.html" data-themes="games modeling unreal" x-show="show($el)">
+          <img src="Projects/Speedboat/quick-preview.gif" alt="3D Vehicles" loading="lazy" />
           <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
           <div class="project-card-overlay">
             <h3 class="project-card-title">3D Vehicles</h3>
@@ -1026,47 +964,8 @@
             <span class="project-card-btn">View Collection →</span>
           </div>
         </a>
-        <a class="project-card sub-featured" href="Projects/Unity/browser-game.html"
-          style="background:linear-gradient(135deg,var(--bg-card),var(--bg-deep));">
-          <img src="icons/unity-logo.png" alt="Unity" />
-          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
-          <div class="project-card-overlay">
-            <h3 class="project-card-title">RaceMania</h3>
-            <p class="project-card-sub">// BROWSER GAME · UNITY WebGL · PLAYABLE</p>
-            <span class="project-card-btn">Play →</span>
-          </div>
-        </a>
-        <a class="project-card sub-featured" href="Projects/Unity/overliver.html">
-          <img src="Projects/Unity/Gameplay_Overliver.gif" alt="Overliver" />
-          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
-          <div class="project-card-overlay">
-            <h3 class="project-card-title">Overliver</h3>
-            <p class="project-card-sub">// SERIOUS GAME · UI · C# · GAMELAB OOST</p>
-            <span class="project-card-btn">View Project →</span>
-          </div>
-        </a>
-        <a class="project-card sub-featured" href="Projects/Unity/robbin-the-hood.html">
-          <img src="Projects/Unity/gameplay_overview.gif" alt="Robbin' the Hood" />
-          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
-          <div class="project-card-overlay">
-            <h3 class="project-card-title">Robbin' the Hood</h3>
-            <p class="project-card-sub">// GAMEJAM · LEVEL DESIGN · TEAM LEAD · SAXION</p>
-            <span class="project-card-btn">View Project →</span>
-          </div>
-        </a>
-      </div>
-      <div style="text-align:center;margin-top:1.75rem;">
-        <a href="Projects/vault/game-development.html"
-          style="font-family:var(--font-mono);font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);text-decoration:none;border:1px solid var(--border-dim);padding:0.55rem 1.5rem;display:inline-block;">Archive
-          · Vault →</a>
-      </div>
-    </div>
-
-    <div x-show="tab === 'vfx'" x-transition.opacity.duration.300ms style="display:none">
-      <p class="ind-intro">3D content for live events and product visualisation, plus shaders, cloth and destruction simulation.</p>
-      <div class="ind-grid">
-        <a class="project-card featured" href="Projects/TG/TinyGiants.html">
-          <img src="icons/aoc_keyboard.gif" alt="TinyGiants Productions" />
+        <a class="project-card" href="Projects/TG/TinyGiants.html" data-themes="vfx unreal animation modeling" x-show="show($el)">
+          <img src="icons/aoc_keyboard.gif" alt="TinyGiants Productions" loading="lazy" />
           <img class="project-card-logo" src="icons/TG-logo.png" alt="TinyGiants" />
           <div class="project-card-overlay">
             <h3 class="project-card-title">TinyGiants Productions</h3>
@@ -1074,17 +973,26 @@
             <span class="project-card-btn">View Project →</span>
           </div>
         </a>
-        <a class="project-card sub-featured" href="Projects/UE/UnrealEngine.html">
-          <img src="Projects/UE/Cloth sim compare.gif" alt="Alembic Cloth Simulation" />
+        <a class="project-card" href="Projects/UE/UnrealEngine.html" data-themes="vfx unreal animation" x-show="show($el)">
+          <img src="Projects/UE/Cloth sim compare.gif" alt="Alembic Cloth Simulation" loading="lazy" />
           <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
           <div class="project-card-overlay">
             <h3 class="project-card-title">Alembic Cloth Simulation</h3>
-            <p class="project-card-sub">// SHADERS · CLOTH SIM · RENDERING</p>
+            <p class="project-card-sub">// SHADERS · CLOTH SIM · HOUDINI · RENDERING</p>
             <span class="project-card-btn">View Project →</span>
           </div>
         </a>
-        <a class="project-card sub-featured" href="Projects/Tornado/TornadoStudios.html">
-          <img src="Projects/Tornado/FC_wirefr.gif" alt="Tornado Studios" />
+        <a class="project-card" href="https://artrevolt.gallery/agi.html" data-themes="vr unreal art" x-show="show($el)" target="_blank" rel="noopener">
+          <img src="Projects/AGI/UV-style.gif" alt="Art Gallery Interactive" loading="lazy" />
+          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
+          <div class="project-card-overlay">
+            <h3 class="project-card-title">Art Gallery Interactive</h3>
+            <p class="project-card-sub">// VR / XR / AR · UNREAL ENGINE · ARTREVOLT.GALLERY</p>
+            <span class="project-card-btn">Open in Gallery &#8599;</span>
+          </div>
+        </a>
+        <a class="project-card" href="Projects/Tornado/TornadoStudios.html" data-themes="modeling" x-show="show($el)">
+          <img src="Projects/Tornado/FC_wirefr.gif" alt="Tornado Studios" loading="lazy" />
           <img class="project-card-logo" src="icons/Tornado-logo.png" alt="Tornado" />
           <div class="project-card-overlay">
             <h3 class="project-card-title">Tornado Studios</h3>
@@ -1092,48 +1000,44 @@
             <span class="project-card-btn">View Project →</span>
           </div>
         </a>
-      </div>
-      <div style="text-align:center;margin-top:1.75rem;">
-        <a href="Projects/vault/video-vfx.html"
-          style="font-family:var(--font-mono);font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);text-decoration:none;border:1px solid var(--border-dim);padding:0.55rem 1.5rem;display:inline-block;">Archive
-          · Vault →</a>
-      </div>
-    </div>
-
-    <div x-show="tab === 'art'" x-transition.opacity.duration.300ms style="display:none">
-      <p class="ind-intro">Immersive VR/XR experiences and traditional canvas work — stepping inside living, painted worlds.</p>
-      <div class="ind-grid">
-        <a class="project-card featured" href="Projects/AGI/AGI.html">
-          <img src="Projects/AGI/UV-style.gif" alt="Art Gallery Interactive" />
+        <a class="project-card" href="Projects/Unity/browser-game.html" data-themes="games" x-show="show($el)">
+          <img src="icons/unity-logo.png" alt="RaceMania" loading="lazy" />
           <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
           <div class="project-card-overlay">
-            <h3 class="project-card-title">Art Gallery Interactive</h3>
-            <p class="project-card-sub">// VR / XR / AR · UNREAL ENGINE</p>
+            <h3 class="project-card-title">RaceMania</h3>
+            <p class="project-card-sub">// BROWSER GAME · UNITY WebGL · PLAYABLE</p>
+            <span class="project-card-btn">Play →</span>
+          </div>
+        </a>
+        <a class="project-card" href="Projects/Unity/overliver.html" data-themes="games" x-show="show($el)">
+          <img src="Projects/Unity/Gameplay_Overliver.gif" alt="Overliver" loading="lazy" />
+          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
+          <div class="project-card-overlay">
+            <h3 class="project-card-title">Overliver</h3>
+            <p class="project-card-sub">// SERIOUS GAME · UI · C# · GAMELAB OOST</p>
             <span class="project-card-btn">View Project →</span>
           </div>
         </a>
-        <a class="project-card sub-featured" href="Canvas.html">
-          <img src="icons/Banner.jpg" alt="Canvas collection" />
+        <a class="project-card" href="Projects/Unity/robbin-the-hood.html" data-themes="games modeling" x-show="show($el)">
+          <img src="Projects/Unity/gameplay_overview.gif" alt="Robbin' the Hood" loading="lazy" />
+          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
+          <div class="project-card-overlay">
+            <h3 class="project-card-title">Robbin' the Hood</h3>
+            <p class="project-card-sub">// GAMEJAM · LEVEL DESIGN · TEAM LEAD · SAXION</p>
+            <span class="project-card-btn">View Project →</span>
+          </div>
+        </a>
+        <a class="project-card" href="https://artrevolt.gallery/canvas.html" data-themes="art" x-show="show($el)" target="_blank" rel="noopener">
+          <img src="icons/Banner.jpg" alt="Canvas Collection" loading="lazy" />
           <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
           <div class="project-card-overlay">
             <h3 class="project-card-title">Canvas Collection</h3>
-            <p class="project-card-sub">// TRADITIONAL PAINTING · MIXED MEDIA</p>
-            <span class="project-card-btn">View Gallery →</span>
+            <p class="project-card-sub">// TRADITIONAL PAINTING · MIXED MEDIA · ARTREVOLT.GALLERY</p>
+            <span class="project-card-btn">Open in Gallery &#8599;</span>
           </div>
         </a>
-      </div>
-      <div style="text-align:center;margin-top:1.75rem;">
-        <a href="Projects/vault/art-installations.html"
-          style="font-family:var(--font-mono);font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);text-decoration:none;border:1px solid var(--border-dim);padding:0.55rem 1.5rem;display:inline-block;">Archive
-          · Vault →</a>
-      </div>
-    </div>
-
-    <div x-show="tab === 'ecommerce'" x-transition.opacity.duration.300ms style="display:none">
-      <p class="ind-intro">High-performance headless storefronts, custom server deployments, and secure payment integrations.</p>
-      <div class="ind-grid">
-        <a class="project-card featured" href="Projects/Ecommerce/Desislava.html">
-          <img src="icons/Banner_V5.jpg" alt="Desislava Headless Store" onerror="this.style.display='none'" />
+        <a class="project-card" href="Projects/Ecommerce/Desislava.html" data-themes="web" x-show="show($el)">
+          <img src="icons/Banner_V5.jpg" alt="Desislava Storefront" loading="lazy" />
           <img class="project-card-logo" src="icons/desislava-lingerie-logo.png" alt="Desislava" />
           <div class="project-card-overlay">
             <h3 class="project-card-title">Desislava Storefront</h3>
@@ -1141,7 +1045,13 @@
             <span class="project-card-btn">View Project →</span>
           </div>
         </a>
-      </div>
+    </div>
+
+    <div class="vault-links">
+      <span>// Archive · Vault</span>
+      <a href="Projects/vault/game-development.html">Game Development</a>
+      <a href="Projects/vault/video-vfx.html">Video &amp; VFX</a>
+      <a href="Projects/vault/art-installations.html">Art Installations</a>
     </div>
   </section>
 
@@ -1247,7 +1157,12 @@
 
   <!-- FOOTER -->
   <footer class="ar-footer">
-    &copy; 2026 ArtRevolt · Vasil Grancharov &nbsp;·&nbsp; Enschede, Netherlands &nbsp;·&nbsp; All rights reserved
+    <nav class="ar-footer-links" aria-label="More from ArtRevolt">
+      <a href="https://artrevolt.gallery/blog/">Blog</a>
+      <a href="https://artrevolt.gallery/">Gallery &#8599;</a>
+      <a href="https://artrevolt.gallery/blog/#subscribe" class="ar-footer-cta">Newsletter</a>
+    </nav>
+    <p class="ar-footer-copy">&copy; 2026 ArtRevolt · Vasil Grancharov &nbsp;·&nbsp; Enschede, Netherlands</p>
   </footer>
 
 </body>
