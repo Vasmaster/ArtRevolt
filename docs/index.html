@@ -706,6 +706,21 @@
       .about-strip { flex-direction: column; gap: 1.5rem; }
     }
     /* === THEME FILTER EXTRAS === */
+    .project-card-year {
+      position: absolute; top: 1rem; left: 1rem; z-index: 3;
+      font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--text-primary); background: rgba(5, 8, 16, 0.75); border: 1px solid var(--border-dim);
+      padding: 0.25rem 0.6rem;
+    }
+    .work-sort { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; color: var(--text-muted); }
+    .work-sort button {
+      font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
+      background: none; color: var(--text-muted); border: 1px solid var(--border-dim); padding: 0.35rem 0.8rem; cursor: pointer;
+    }
+    .work-sort button:hover { color: var(--accent-cyan); border-color: var(--accent-cyan); }
+    .work-sort button.active { color: var(--bg-void); background: var(--accent-cyan); border-color: var(--accent-cyan); }
+    @media (max-width: 600px) { .work-sort span { display: none; } }
+
     #industries .ind-tabs { gap: 0.5rem; }
     #industries .ind-tab { padding: 0.55rem 0.95rem; font-size: 0.9rem; }
     .ind-tab-count:empty { display: none; }
@@ -896,11 +911,14 @@
     </div>
   </section>
 
-  <!-- WORK — FILTER BY THEME. To tag a project, edit its data-themes (space separated):
-       vfx unreal animation games modeling vr art web -->
+  <!-- WORK — FILTER BY THEME, SORT BY YEAR.
+       data-themes: space separated (vfx unreal animation games modeling vr art web)
+       data-year:   sort key (e.g. 2020.8 = late 2020; 2027 = ongoing; 0 = no year, always last)
+       data-featured: the one card pinned full-width at the top -->
   <section class="industries-section" id="industries"
            x-data="{
              theme: 'all',
+             sort: 'new',
              counts: {},
              init() {
                const cards = this.$el.querySelectorAll('[data-themes]');
@@ -908,11 +926,21 @@
                cards.forEach(el => el.dataset.themes.split(' ').forEach(t => c[t] = (c[t] || 0) + 1));
                this.counts = c;
              },
-             show(el) { return this.theme === 'all' || el.dataset.themes.split(' ').includes(this.theme); }
+             show(el) { return this.theme === 'all' || el.dataset.themes.split(' ').includes(this.theme); },
+             orderOf(el) {
+               if ('featured' in el.dataset) return -10000000;
+               const y = parseFloat(el.dataset.year) || 0;
+               if (!y) return 10000000;
+               return Math.round(y * 100) * (this.sort === 'new' ? -1 : 1);
+             }
            }">
     <div class="projects-header">
       <h2>Work</h2>
-      <span>// FILTER BY THEME</span>
+      <div class="work-sort" role="group" aria-label="Sort by year">
+        <span>// SORT BY YEAR</span>
+        <button type="button" :class="{ 'active': sort === 'new' }" @click="sort = 'new'" :aria-pressed="sort === 'new'">Newest</button>
+        <button type="button" :class="{ 'active': sort === 'old' }" @click="sort = 'old'" :aria-pressed="sort === 'old'">Oldest</button>
+      </div>
     </div>
 
     <div class="ind-tabs" role="group" aria-label="Filter work by theme">
@@ -946,103 +974,113 @@
     </div>
 
     <div class="ind-grid">
-        <a class="project-card featured" href="https://artrevolt.gallery/blog/bulgaria-in-3d-seamless-terrain.html" data-themes="unreal modeling" x-show="show($el)" target="_blank" rel="noopener">
-          <img src="icons/terrain-research.jpg" alt="Bulgaria in 3D — terrain research" loading="lazy" />
-          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
-          <div class="project-card-overlay">
-            <h3 class="project-card-title">Bulgaria in 3D — terrain research</h3>
-            <p class="project-card-sub">// RESEARCH · REAL ELEVATION DATA · GAEA · WORLD PARTITION</p>
-            <span class="project-card-btn">Read the Research &#8599;</span>
-          </div>
-        </a>
-        <a class="project-card" href="Projects/Speedboat/3d-vehicles.html" data-themes="games modeling unreal" x-show="show($el)">
-          <img src="Projects/Speedboat/quick-preview.gif" alt="3D Vehicles" loading="lazy" />
-          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
-          <div class="project-card-overlay">
-            <h3 class="project-card-title">3D Vehicles</h3>
-            <p class="project-card-sub">// SPEEDBOAT · BUGGY · MORE — REAL-TIME ASSETS</p>
-            <span class="project-card-btn">View Collection →</span>
-          </div>
-        </a>
-        <a class="project-card" href="Projects/TG/TinyGiants.html" data-themes="vfx unreal animation modeling" x-show="show($el)">
+        <a class="project-card featured" href="Projects/TG/TinyGiants.html" data-themes="vfx unreal animation modeling" data-year="2024.5" data-featured x-show="show($el)" :style="{ order: orderOf($el) }">
           <img src="icons/aoc_keyboard.gif" alt="TinyGiants Productions" loading="lazy" />
           <img class="project-card-logo" src="icons/TG-logo.png" alt="TinyGiants" />
+          <span class="project-card-year">2022 – 2024</span>
           <div class="project-card-overlay">
             <h3 class="project-card-title">TinyGiants Productions</h3>
             <p class="project-card-sub">// 3D CONTENT · LIVE EVENTS · VFX</p>
             <span class="project-card-btn">View Project →</span>
           </div>
         </a>
-        <a class="project-card" href="Projects/UE/UnrealEngine.html" data-themes="vfx unreal animation" x-show="show($el)">
-          <img src="Projects/UE/Cloth sim compare.gif" alt="Alembic Cloth Simulation" loading="lazy" />
-          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
-          <div class="project-card-overlay">
-            <h3 class="project-card-title">Alembic Cloth Simulation</h3>
-            <p class="project-card-sub">// SHADERS · CLOTH SIM · HOUDINI · RENDERING</p>
-            <span class="project-card-btn">View Project →</span>
-          </div>
-        </a>
-        <a class="project-card" href="https://artrevolt.gallery/agi.html" data-themes="vr unreal art" x-show="show($el)" target="_blank" rel="noopener">
+        <a class="project-card" href="https://artrevolt.gallery/agi.html" data-themes="vr unreal art" data-year="2027" x-show="show($el)" :style="{ order: orderOf($el) }" target="_blank" rel="noopener">
           <img src="Projects/AGI/UV-style.gif" alt="Art Gallery Interactive" loading="lazy" />
           <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
+          <span class="project-card-year">2025 – ongoing</span>
           <div class="project-card-overlay">
             <h3 class="project-card-title">Art Gallery Interactive</h3>
             <p class="project-card-sub">// VR / XR / AR · UNREAL ENGINE · ARTREVOLT.GALLERY</p>
             <span class="project-card-btn">Open in Gallery &#8599;</span>
           </div>
         </a>
-        <a class="project-card" href="Projects/Tornado/TornadoStudios.html" data-themes="modeling" x-show="show($el)">
-          <img src="Projects/Tornado/FC_wirefr.gif" alt="Tornado Studios" loading="lazy" />
-          <img class="project-card-logo" src="icons/Tornado-logo.png" alt="Tornado" />
+        <a class="project-card" href="https://artrevolt.gallery/blog/bulgaria-in-3d-seamless-terrain.html" data-themes="unreal modeling" data-year="2026.9" x-show="show($el)" :style="{ order: orderOf($el) }" target="_blank" rel="noopener">
+          <img src="icons/terrain-research.jpg" alt="Bulgaria in 3D — terrain research" loading="lazy" />
+          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
+          <span class="project-card-year">2026</span>
           <div class="project-card-overlay">
-            <h3 class="project-card-title">Tornado Studios</h3>
-            <p class="project-card-sub">// HARD-SURFACE · PHOTOREALISTIC 3D</p>
-            <span class="project-card-btn">View Project →</span>
+            <h3 class="project-card-title">Bulgaria in 3D — terrain research</h3>
+            <p class="project-card-sub">// RESEARCH · REAL ELEVATION DATA · GAEA · WORLD PARTITION</p>
+            <span class="project-card-btn">Read the Research &#8599;</span>
           </div>
         </a>
-        <a class="project-card" href="Projects/Unity/browser-game.html" data-themes="games" x-show="show($el)">
+        <a class="project-card" href="Projects/Unity/browser-game.html" data-themes="games" data-year="2026.5" x-show="show($el)" :style="{ order: orderOf($el) }">
           <img src="icons/unity-logo.png" alt="RaceMania" loading="lazy" />
           <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
+          <span class="project-card-year">2026</span>
           <div class="project-card-overlay">
             <h3 class="project-card-title">RaceMania</h3>
             <p class="project-card-sub">// BROWSER GAME · UNITY WebGL · PLAYABLE</p>
             <span class="project-card-btn">Play →</span>
           </div>
         </a>
-        <a class="project-card" href="Projects/Unity/overliver.html" data-themes="games" x-show="show($el)">
+        <a class="project-card" href="Projects/Ecommerce/Desislava.html" data-themes="web" data-year="2026.4" x-show="show($el)" :style="{ order: orderOf($el) }">
+          <img src="icons/Banner_V5.jpg" alt="Desislava Storefront" loading="lazy" />
+          <img class="project-card-logo" src="icons/desislava-lingerie-logo.png" alt="Desislava" />
+          <span class="project-card-year">2026</span>
+          <div class="project-card-overlay">
+            <h3 class="project-card-title">Desislava Storefront</h3>
+            <p class="project-card-sub">// NEXT.JS · DOCKER · WOOCOMMERCE · CLOUDFLARE</p>
+            <span class="project-card-btn">View Project →</span>
+          </div>
+        </a>
+        <a class="project-card" href="Projects/Tornado/TornadoStudios.html" data-themes="modeling" data-year="2021.5" x-show="show($el)" :style="{ order: orderOf($el) }">
+          <img src="Projects/Tornado/FC_wirefr.gif" alt="Tornado Studios" loading="lazy" />
+          <img class="project-card-logo" src="icons/Tornado-logo.png" alt="Tornado" />
+          <span class="project-card-year">2021</span>
+          <div class="project-card-overlay">
+            <h3 class="project-card-title">Tornado Studios</h3>
+            <p class="project-card-sub">// HARD-SURFACE · PHOTOREALISTIC 3D</p>
+            <span class="project-card-btn">View Project →</span>
+          </div>
+        </a>
+        <a class="project-card" href="Projects/UE/UnrealEngine.html" data-themes="vfx unreal animation" data-year="2020.8" x-show="show($el)" :style="{ order: orderOf($el) }">
+          <img src="Projects/UE/Cloth sim compare.gif" alt="Alembic Cloth Simulation" loading="lazy" />
+          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
+          <span class="project-card-year">Late 2020</span>
+          <div class="project-card-overlay">
+            <h3 class="project-card-title">Alembic Cloth Simulation</h3>
+            <p class="project-card-sub">// SHADERS · CLOTH SIM · HOUDINI · RENDERING</p>
+            <span class="project-card-btn">View Project →</span>
+          </div>
+        </a>
+        <a class="project-card" href="Projects/Speedboat/3d-vehicles.html" data-themes="games modeling unreal" data-year="2020.2" x-show="show($el)" :style="{ order: orderOf($el) }">
+          <img src="Projects/Speedboat/quick-preview.gif" alt="3D Vehicles" loading="lazy" />
+          <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
+          <span class="project-card-year">Early 2020</span>
+          <div class="project-card-overlay">
+            <h3 class="project-card-title">3D Vehicles</h3>
+            <p class="project-card-sub">// SPEEDBOAT · BUGGY · MORE — REAL-TIME ASSETS</p>
+            <span class="project-card-btn">View Collection →</span>
+          </div>
+        </a>
+        <a class="project-card" href="Projects/Unity/overliver.html" data-themes="games" data-year="2019.5" x-show="show($el)" :style="{ order: orderOf($el) }">
           <img src="Projects/Unity/Gameplay_Overliver.gif" alt="Overliver" loading="lazy" />
           <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
+          <span class="project-card-year">2019</span>
           <div class="project-card-overlay">
             <h3 class="project-card-title">Overliver</h3>
             <p class="project-card-sub">// SERIOUS GAME · UI · C# · GAMELAB OOST</p>
             <span class="project-card-btn">View Project →</span>
           </div>
         </a>
-        <a class="project-card" href="Projects/Unity/robbin-the-hood.html" data-themes="games modeling" x-show="show($el)">
+        <a class="project-card" href="Projects/Unity/robbin-the-hood.html" data-themes="games modeling" data-year="2017.5" x-show="show($el)" :style="{ order: orderOf($el) }">
           <img src="Projects/Unity/gameplay_overview.gif" alt="Robbin' the Hood" loading="lazy" />
           <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
+          <span class="project-card-year">2017</span>
           <div class="project-card-overlay">
             <h3 class="project-card-title">Robbin' the Hood</h3>
             <p class="project-card-sub">// GAMEJAM · LEVEL DESIGN · TEAM LEAD · SAXION</p>
             <span class="project-card-btn">View Project →</span>
           </div>
         </a>
-        <a class="project-card" href="https://artrevolt.gallery/canvas.html" data-themes="art" x-show="show($el)" target="_blank" rel="noopener">
+        <a class="project-card" href="https://artrevolt.gallery/canvas.html" data-themes="art" data-year="0" x-show="show($el)" :style="{ order: orderOf($el) }" target="_blank" rel="noopener">
           <img src="icons/Banner.jpg" alt="Canvas Collection" loading="lazy" />
           <img class="project-card-logo" src="icons/ArtRevolt-logo.jpg" alt="ArtRevolt" />
           <div class="project-card-overlay">
             <h3 class="project-card-title">Canvas Collection</h3>
             <p class="project-card-sub">// TRADITIONAL PAINTING · MIXED MEDIA · ARTREVOLT.GALLERY</p>
             <span class="project-card-btn">Open in Gallery &#8599;</span>
-          </div>
-        </a>
-        <a class="project-card" href="Projects/Ecommerce/Desislava.html" data-themes="web" x-show="show($el)">
-          <img src="icons/Banner_V5.jpg" alt="Desislava Storefront" loading="lazy" />
-          <img class="project-card-logo" src="icons/desislava-lingerie-logo.png" alt="Desislava" />
-          <div class="project-card-overlay">
-            <h3 class="project-card-title">Desislava Storefront</h3>
-            <p class="project-card-sub">// NEXT.JS · DOCKER · WOOCOMMERCE · CLOUDFLARE</p>
-            <span class="project-card-btn">View Project →</span>
           </div>
         </a>
     </div>
