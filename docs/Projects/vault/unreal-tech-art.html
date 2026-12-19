@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unreal Engine Tech Art — ArtRevolt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Exo+2:ital,wght@0,100..900;1,100..900&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/css/artrevolt-style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+
+<div x-data="{
+  lightbox: null,
+  lightboxCaption: '',
+  lightboxGallery: [],
+  lightboxIndex: 0,
+
+  openLightbox(src, cap, gallery) {
+    this.lightboxGallery = gallery || [{ src, cap }];
+    this.lightboxIndex   = this.lightboxGallery.findIndex(s => s.src === src);
+    if (this.lightboxIndex === -1) this.lightboxIndex = 0;
+    this.lightbox        = this.lightboxGallery[this.lightboxIndex].src;
+    this.lightboxCaption = this.lightboxGallery[this.lightboxIndex].cap || '';
+    document.body.style.overflow = 'hidden';
+  },
+
+  closeLightbox() {
+    this.lightbox = null;
+    this.lightboxGallery = [];
+    document.body.style.overflow = '';
+  },
+
+  nextImage() {
+    if (!this.lightboxGallery.length) return;
+    this.lightboxIndex   = (this.lightboxIndex + 1) % this.lightboxGallery.length;
+    this.lightbox        = this.lightboxGallery[this.lightboxIndex].src;
+    this.lightboxCaption = this.lightboxGallery[this.lightboxIndex].cap || '';
+  },
+
+  prevImage() {
+    if (!this.lightboxGallery.length) return;
+    this.lightboxIndex   = (this.lightboxIndex - 1 + this.lightboxGallery.length) % this.lightboxGallery.length;
+    this.lightbox        = this.lightboxGallery[this.lightboxIndex].src;
+    this.lightboxCaption = this.lightboxGallery[this.lightboxIndex].cap || '';
+  }
+}">
+
+  <body>
+
+    <!-- NAVIGATION -->
+<!-- HOVER TRIGGER STRIP -->
+<div class="ar-nav-trigger"
+     x-data
+     @mouseenter="$dispatch('nav-open')"
+     @touchstart.passive="$dispatch('nav-toggle')">
+</div>
+
+<!-- NAV BAR -->
+<nav class="ar-nav"
+     x-data="{
+       open: false,
+       atTop: true,
+       init() {
+         this.atTop = window.scrollY < window.innerHeight * 0.08;
+         window.addEventListener('scroll', () => {
+           this.atTop = window.scrollY < window.innerHeight * 0.08;
+           if (this.atTop) this.open = false;
+         }, { passive: true });
+       }
+     }"
+     :class="{ 'is-open': open || atTop }"
+     @nav-open.window="if (!atTop) open = true"
+     @nav-toggle.window="open = !open"
+     @mouseleave="if (!atTop) open = false"
+     @keydown.escape.window="open = false">
+
+  <!-- Logo -->
+  <a href="https://vasmaster.github.io/ArtRevolt" class="ar-logo">
+    Art<span class="accent">Revolt</span>
+  </a>
+
+  <!-- Hamburger -->
+  <button class="ar-hamburger"
+          @click="open = !open"
+          :aria-expanded="open"
+          aria-label="Toggle menu">
+    <div class="stripe stripe-1"></div>
+    <div class="stripe stripe-2"></div>
+    <div class="stripe stripe-3"></div>
+  </button>
+
+  <!-- Dropdown -->
+  <div class="ar-dropdown"
+       x-show="open"
+       x-transition:enter="transition duration-150 ease-out"
+       x-transition:enter-start="opacity-0 -translate-y-1"
+       x-transition:enter-end="opacity-100 translate-y-0"
+       x-transition:leave="transition duration-100 ease-in"
+       x-transition:leave-start="opacity-100 translate-y-0"
+       x-transition:leave-end="opacity-0 -translate-y-1"
+       @click.outside="open = false">
+
+    <ul class="ar-nav-links">
+      <li><a href="https://vasmaster.github.io/ArtRevolt">Home</a></li>
+      <li><a href="https://artrevolt.gallery/" class="ar-nav-external">Gallery &amp; Blog &#8599;</a></li>
+      <li><a href="/CV_Vasil-Grancharov.html">CV</a></li>
+      <li><a href="/Contacts.html">Contact</a></li>
+    </ul>
+
+    <div class="ar-dropdown-divider"></div>
+
+    <div class="ar-dropdown-social">
+      <a href="https://linkedin.com/in/vasil-grancharov" target="_blank" rel="noopener">
+        <svg fill="currentColor" viewBox="0 0 448 512">
+          <path d="M100.28 448H7.4V148.9h92.88zM53.82 108.1C24.39 108.1 0 83.44 0 53.89 0 24.33 24.39 0 53.82 0s53.82 24.33 53.82 53.89c0 29.55-24.39 54.21-53.82 54.21zM447.9 448h-92.68V302.4c0-34.7-.7-79.3-48.3-79.3-48.3 0-55.7 37.7-55.7 76.7V448H158.2V148.9h88.9v40.8h1.3c12.4-23.5 42.5-48.3 87.4-48.3 93.5 0 110.7 61.5 110.7 141.3V448z"/>
+        </svg>
+        LinkedIn
+      </a>
+      <a href="https://x.com/Art_Revolt" target="_blank" rel="noopener">
+        <svg fill="currentColor" viewBox="0 0 24 24">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.835L1.254 2.25H8.08l4.253 5.622 5.91-5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+        </svg>
+        X / Twitter
+      </a>
+    </div>
+
+  </div>
+</nav>
+
+    <!-- HERO -->
+    <div class="ar-hero" x-data="{
+         index:0,
+         slides:[
+           {id:1,image:'Unreal/Scanner_V1.jpg'},
+           {id:2,image:'Unreal/Custom_Character_clothes_Scene.jpg'},
+           {id:3,image:'Unreal/Scanner_Test.jpg'},
+         ],
+         autoSlide(){ setInterval(()=>{ this.index=(this.index+1)%this.slides.length; },4500); }
+       }" x-init="autoSlide">
+      <div class="ar-hero-slides" :style="'transform:translateX('+(-index*100)+'%)'">
+        <template x-for="s in slides" :key="s.id">
+          <div style="min-width:100%;"><img :src="s.image"
+              style="width:100%;height:65vh;object-fit:cover;display:block;" /></div>
+        </template>
+      </div>
+      <div class="ar-hero-overlay"></div>
+      <div class="ar-hero-text">
+        <h1><span class="glow-text">Unreal Engine Tech Art</span></h1>
+        <p>Shaders · Blueprints · MetaHuman</p>
+      </div>
+      <div class="ar-hero-dots">
+        <template x-for="(s,i) in slides" :key="i">
+          <button @click="index=i" :class="{active:index===i}"></button>
+        </template>
+      </div>
+    </div>
+
+    <!-- PAGE CONTENT -->
+    <div class="ar-page">
+
+      <!-- ===== DRONE SCANNER ===== -->
+      <div id="scanner" class="ar-summary-card ar-reveal" style="scroll-margin-top:5rem;">
+        <div>
+          <h2>Drone Scanner Shader</h2>
+          <p>A simple scanning shader for a drone prototype. A red scan wave sweeps out from the drones and lights up the
+            trees, foliage and terrain it passes through. Tested in a playable prototype and in a short cinematic.</p>
+          <div class="ar-tech-stack">
+            <span class="ar-tech-tag engine">Unreal Engine</span>
+            <span class="ar-tech-tag">Material Editor</span>
+            <span class="ar-tech-tag render">Emissive scan effect</span>
+            <span class="ar-tech-tag tool">Sequencer</span>
+          </div>
+        </div>
+        <div style="min-width:160px;display:flex;flex-direction:column;gap:0.5rem;">
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);letter-spacing:0.08em;">ROLE</div>
+          <div style="font-family:var(--font-display);font-size:1.1rem;font-weight:700;">Tech Artist<br>Shader Dev</div>
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);letter-spacing:0.08em;margin-top:0.75rem;">CONTEXT</div>
+          <div style="font-family:var(--font-display);font-size:1rem;color:var(--accent-cyan);">Personal R&amp;D</div>
+        </div>
+      </div>
+
+      <h3 class="ar-section-title ar-reveal">Scanner Demo</h3>
+      <p class="ar-section-sub">// SHORT CLIP · UNREAL ENGINE</p>
+      <div class="ar-reveal" style="margin-bottom:2rem;">
+        <video src="Unreal/Scanner_Demo_1080p.mp4" poster="Unreal/Scanner_Demo_poster.jpg"
+               controls muted loop playsinline preload="metadata"
+               style="width:100%;display:block;border:1px solid var(--border-glow);background:#000;"></video>
+        <p class="ar-section-sub" style="margin-top:0.6rem;">// Drones sweeping the forest with the scan effect · <a href="Unreal/LS_Scene_1_ScannerDemo.mp4" target="_blank" style="color:var(--accent-cyan);">4K version</a></p>
+      </div>
+
+      <div class="ar-mosaic ar-reveal" x-data="{ slides:[
+           {id:1,src:'Unreal/Scanner_V1.jpg',        cap:'Scan wave through the forest'},
+           {id:2,src:'Unreal/Scanner_Scene.jpg',     cap:'Drone scanning from above'},
+           {id:3,src:'Unreal/Scanner_Test.jpg',      cap:'Scan front moving across the terrain'},
+           {id:4,src:'Unreal/Scanner_prototype.jpg', cap:'In the playable prototype'},
+         ] }">
+        <template x-for="s in slides" :key="s.id">
+          <div class="ar-mosaic-item">
+            <img :src="s.src" :alt="s.cap" style="cursor: zoom-in;" @click="openLightbox(s.src, s.cap, slides)" />
+            <div class="caption" x-text="s.cap"></div>
+          </div>
+        </template>
+      </div>
+
+      <hr class="ar-divider" />
+
+      <!-- ===== METAHUMAN CLOTHING VARIATION ===== -->
+      <div id="metahuman" class="ar-summary-card ar-reveal" style="scroll-margin-top:5rem;">
+        <div>
+          <h2>MetaHuman Crowd Variation</h2>
+          <p>One MetaHuman character becomes a varied crowd. I sculpted a custom clothing set in ZBrush and split it
+            into separate skeletal mesh pieces. When a character spawns, a Blueprint picks clothing components at
+            random and gives each one a colour through a custom primitive data vector, so every copy shares the same
+            materials while looking different.</p>
+          <div class="ar-tech-stack">
+            <span class="ar-tech-tag engine">Unreal Engine</span>
+            <span class="ar-tech-tag">MetaHuman</span>
+            <span class="ar-tech-tag tool">ZBrush</span>
+            <span class="ar-tech-tag">Blueprints</span>
+            <span class="ar-tech-tag render">Custom Primitive Data</span>
+            <span class="ar-tech-tag">Skeletal Mesh Components</span>
+          </div>
+        </div>
+        <div style="min-width:160px;display:flex;flex-direction:column;gap:0.5rem;">
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);letter-spacing:0.08em;">ROLE</div>
+          <div style="font-family:var(--font-display);font-size:1.1rem;font-weight:700;">3D Artist<br>Tech Artist</div>
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);letter-spacing:0.08em;margin-top:0.75rem;">CONTEXT</div>
+          <div style="font-family:var(--font-display);font-size:1rem;color:var(--accent-cyan);">Personal R&amp;D</div>
+        </div>
+      </div>
+
+      <div class="ar-mosaic ar-reveal" x-data="{ slides:[
+           {id:1,src:'Unreal/Custom_Character_clothes_Scene.jpg', cap:'Randomised crowd from one character'},
+           {id:2,src:'Unreal/Character_Clothes.jpg',              cap:'Custom clothing sculpted in ZBrush'},
+           {id:3,src:'Unreal/Custom_Character_Clothes.jpg',       cap:'Blueprint: random clothing + colour'},
+         ] }">
+        <template x-for="s in slides" :key="s.id">
+          <div class="ar-mosaic-item">
+            <img :src="s.src" :alt="s.cap" style="cursor: zoom-in;" @click="openLightbox(s.src, s.cap, slides)" />
+            <div class="caption" x-text="s.cap"></div>
+          </div>
+        </template>
+      </div>
+
+    </div><!-- /ar-page -->
+
+    <footer class="ar-footer">
+    <nav class="ar-footer-links" aria-label="More from ArtRevolt">
+      <a href="https://artrevolt.gallery/blog/">Blog</a>
+      <a href="https://artrevolt.gallery/">Gallery &#8599;</a>
+      <a href="https://artrevolt.gallery/blog/#subscribe" class="ar-footer-cta">Newsletter</a>
+    </nav>
+    <p class="ar-footer-copy">&copy; 2026 ArtRevolt · Vasil Grancharov &nbsp;·&nbsp; Enschede, Netherlands</p>
+  </footer>
+
+    <!-- PREV / NEXT -->
+    <div class="ar-footer-nav">
+      <a class="ar-footer-nav-btn" href="/Projects/UE/UnrealEngine.html">
+        <img class="thumb" src="/Projects/UE/Cloth sim compare.gif" alt="Alembic Cloth Simulation" />
+        <span class="label">Alembic Cloth Simulation</span>
+      </a>
+      <a class="ar-footer-nav-btn" style="flex-direction:row-reverse;" href="/Projects/TG/TinyGiants.html">
+        <img class="thumb" src="/icons/aoc_keyboard.gif" alt="TinyGiants" />
+        <span class="label">TinyGiants Productions</span>
+      </a>
+    </div>
+
+  </body>
+  <!-- LIGHTBOX OVERLAY -->
+  <template x-if="lightbox">
+    <div class="lightbox-backdrop" @click="closeLightbox()" @keydown.escape.window="closeLightbox()"
+      @keydown.arrowleft.window="prevImage()" @keydown.arrowright.window="nextImage()">
+
+      <button class="lightbox-close" @click="closeLightbox()">✕ Close</button>
+
+      <!-- Image + split click zones -->
+      <div style="position:relative; display:inline-flex;" @click.stop>
+
+        <img class="lightbox-img" :src="lightbox" :alt="lightboxCaption" />
+
+        <!-- LEFT half — previous -->
+        <div style="position:absolute; inset:0; width:50%; cursor:w-resize; z-index:2;" @click="prevImage()"></div>
+
+        <!-- RIGHT half — next -->
+        <div style="position:absolute; inset:0; left:50%; width:50%; cursor:e-resize; z-index:2;" @click="nextImage()">
+        </div>
+
+      </div>
+
+      <!-- Counter -->
+      <div class="lightbox-caption">
+        <span x-text="lightboxCaption"></span>
+        <template x-if="lightboxGallery.length > 1">
+          <span style="margin-left:1rem; opacity:0.4;"
+            x-text="(lightboxIndex + 1) + ' / ' + lightboxGallery.length"></span>
+        </template>
+      </div>
+
+    </div>
+  </template>
+</div>
+
+</html>
