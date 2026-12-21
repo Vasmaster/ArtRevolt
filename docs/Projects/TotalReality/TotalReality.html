@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Total Reality — Virtual Driving Vol 1 — ArtRevolt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Exo+2:ital,wght@0,100..900;1,100..900&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/css/artrevolt-style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+
+<div x-data="{
+  lightbox: null,
+  lightboxCaption: '',
+  lightboxGallery: [],
+  lightboxIndex: 0,
+
+  openLightbox(src, cap, gallery) {
+    this.lightboxGallery = gallery || [{ src, cap }];
+    this.lightboxIndex   = this.lightboxGallery.findIndex(s => s.src === src);
+    if (this.lightboxIndex === -1) this.lightboxIndex = 0;
+    this.lightbox        = this.lightboxGallery[this.lightboxIndex].src;
+    this.lightboxCaption = this.lightboxGallery[this.lightboxIndex].cap || '';
+    document.body.style.overflow = 'hidden';
+  },
+
+  closeLightbox() {
+    this.lightbox = null;
+    this.lightboxGallery = [];
+    document.body.style.overflow = '';
+  },
+
+  nextImage() {
+    if (!this.lightboxGallery.length) return;
+    this.lightboxIndex   = (this.lightboxIndex + 1) % this.lightboxGallery.length;
+    this.lightbox        = this.lightboxGallery[this.lightboxIndex].src;
+    this.lightboxCaption = this.lightboxGallery[this.lightboxIndex].cap || '';
+  },
+
+  prevImage() {
+    if (!this.lightboxGallery.length) return;
+    this.lightboxIndex   = (this.lightboxIndex - 1 + this.lightboxGallery.length) % this.lightboxGallery.length;
+    this.lightbox        = this.lightboxGallery[this.lightboxIndex].src;
+    this.lightboxCaption = this.lightboxGallery[this.lightboxIndex].cap || '';
+  }
+}">
+
+  <body>
+
+    <!-- NAVIGATION -->
+<!-- HOVER TRIGGER STRIP -->
+<div class="ar-nav-trigger"
+     x-data
+     @mouseenter="$dispatch('nav-open')"
+     @touchstart.passive="$dispatch('nav-toggle')">
+</div>
+
+<!-- NAV BAR -->
+<nav class="ar-nav"
+     x-data="{
+       open: false,
+       atTop: true,
+       init() {
+         this.atTop = window.scrollY < window.innerHeight * 0.08;
+         window.addEventListener('scroll', () => {
+           this.atTop = window.scrollY < window.innerHeight * 0.08;
+           if (this.atTop) this.open = false;
+         }, { passive: true });
+       }
+     }"
+     :class="{ 'is-open': open || atTop }"
+     @nav-open.window="if (!atTop) open = true"
+     @nav-toggle.window="open = !open"
+     @mouseleave="if (!atTop) open = false"
+     @keydown.escape.window="open = false">
+
+  <!-- Logo -->
+  <a href="https://vasmaster.github.io/ArtRevolt" class="ar-logo">
+    Art<span class="accent">Revolt</span>
+  </a>
+
+  <!-- Hamburger -->
+  <button class="ar-hamburger"
+          @click="open = !open"
+          :aria-expanded="open"
+          aria-label="Toggle menu">
+    <div class="stripe stripe-1"></div>
+    <div class="stripe stripe-2"></div>
+    <div class="stripe stripe-3"></div>
+  </button>
+
+  <!-- Dropdown -->
+  <div class="ar-dropdown"
+       x-show="open"
+       x-transition:enter="transition duration-150 ease-out"
+       x-transition:enter-start="opacity-0 -translate-y-1"
+       x-transition:enter-end="opacity-100 translate-y-0"
+       x-transition:leave="transition duration-100 ease-in"
+       x-transition:leave-start="opacity-100 translate-y-0"
+       x-transition:leave-end="opacity-0 -translate-y-1"
+       @click.outside="open = false">
+
+    <ul class="ar-nav-links">
+      <li><a href="https://vasmaster.github.io/ArtRevolt">Home</a></li>
+      <li><a href="https://artrevolt.gallery/" class="ar-nav-external">Gallery &amp; Blog &#8599;</a></li>
+      <li><a href="/CV_Vasil-Grancharov.html">CV</a></li>
+      <li><a href="/Contacts.html">Contact</a></li>
+    </ul>
+
+    <div class="ar-dropdown-divider"></div>
+
+    <div class="ar-dropdown-social">
+      <a href="https://linkedin.com/in/vasil-grancharov" target="_blank" rel="noopener">
+        <svg fill="currentColor" viewBox="0 0 448 512">
+          <path d="M100.28 448H7.4V148.9h92.88zM53.82 108.1C24.39 108.1 0 83.44 0 53.89 0 24.33 24.39 0 53.82 0s53.82 24.33 53.82 53.89c0 29.55-24.39 54.21-53.82 54.21zM447.9 448h-92.68V302.4c0-34.7-.7-79.3-48.3-79.3-48.3 0-55.7 37.7-55.7 76.7V448H158.2V148.9h88.9v40.8h1.3c12.4-23.5 42.5-48.3 87.4-48.3 93.5 0 110.7 61.5 110.7 141.3V448z"/>
+        </svg>
+        LinkedIn
+      </a>
+      <a href="https://x.com/Art_Revolt" target="_blank" rel="noopener">
+        <svg fill="currentColor" viewBox="0 0 24 24">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.835L1.254 2.25H8.08l4.253 5.622 5.91-5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+        </svg>
+        X / Twitter
+      </a>
+    </div>
+
+  </div>
+</nav>
+
+    <!-- HERO -->
+    <div class="ar-hero" x-data="{
+         index:0,
+         slides:[
+           {id:1,image:'bus-at-stop-2.jpg'},
+           {id:2,image:'train-textured-3q.jpg'},
+           {id:3,image:'van-rear-doors-open.jpg'},
+           {id:4,image:'train-ingame-crossing.jpg'},
+         ],
+         autoSlide(){ setInterval(()=>{ this.index=(this.index+1)%this.slides.length; },4500); }
+       }" x-init="autoSlide">
+      <div class="ar-hero-slides" :style="'transform:translateX('+(-index*100)+'%)'">
+        <template x-for="s in slides" :key="s.id">
+          <div style="min-width:100%;"><img :src="s.image"
+              style="width:100%;height:65vh;object-fit:cover;display:block;" /></div>
+        </template>
+      </div>
+      <div class="ar-hero-overlay"></div>
+      <div class="ar-hero-text">
+        <h1><span class="glow-text">Total Reality</span></h1>
+        <p>Virtual Driving Experience · Vol 1 · Real-time vehicles &amp; street assets</p>
+      </div>
+      <div class="ar-hero-dots">
+        <template x-for="(s,i) in slides" :key="i">
+          <button @click="index=i" :class="{active:index===i}"></button>
+        </template>
+      </div>
+    </div>
+
+    <!-- PAGE CONTENT -->
+    <div class="ar-page">
+
+      <div class="ar-summary-card ar-reveal">
+        <div>
+          <h2>Virtual Driving Experience — Vol 1</h2>
+          <p>Real-time 3D assets I'm creating as a freelance 3D artist for Total Reality's virtual driving experience.
+            Volume 1 covers Dutch public transport and street furniture: a city bus with its stop, a delivery van,
+            an intercity train and a railway level crossing. Every asset is built in Blender as a clean hierarchy,
+            with wheels, lights and doors kept as separate objects, and a triangle budget suited to real-time use.</p>
+          <div class="ar-tech-stack">
+            <span class="ar-tech-tag tool">Blender</span>
+            <span class="ar-tech-tag">Game-ready topology</span>
+            <span class="ar-tech-tag render">PBR materials</span>
+            <span class="ar-tech-tag">Object hierarchy</span>
+            <span class="ar-tech-tag engine">Real-time</span>
+          </div>
+        </div>
+        <div style="min-width:160px;display:flex;flex-direction:column;gap:0.5rem;">
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);letter-spacing:0.08em;">ROLE</div>
+          <div style="font-family:var(--font-display);font-size:1.1rem;font-weight:700;">3D Artist<br>Freelance</div>
+          <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-muted);letter-spacing:0.08em;margin-top:0.75rem;">CLIENT</div>
+          <div style="font-family:var(--font-display);font-size:1rem;color:var(--accent-cyan);">Total Reality · 2026 – ongoing</div>
+        </div>
+      </div>
+
+      <h3 id="bus" class="ar-section-title ar-reveal" style="scroll-margin-top:5rem;">City Bus &amp; Bus Stop</h3>
+      <p class="ar-section-sub">// BUS 38,253 TRIS · BUS STOP TILE 3,610 TRIS</p>
+      <div class="ar-media-input ar-reveal">
+        <p class="ar-media-input-text">A modern city bus in RRReis livery, built from nine objects: the body, the front-left and front-right wheels, the rear wheel set, and separate headlights, reverse lights, turn signals and stop lights. 38,253 triangles in total. The matching bus stop tile (shelter, glass, parking bay, curbs and road surface, eight objects) is 3,610 triangles, with street lights placed around it.</p>
+      </div>
+      <div class="ar-mosaic ar-reveal" x-data="{ slides:[
+           {id:1,src:'bus-at-stop-1.jpg', cap:'Bus arriving at the stop'},
+           {id:2,src:'bus-at-stop-2.jpg', cap:'Bus at the stop'},
+           {id:3,src:'bus-textured-rear-3q.jpg', cap:'Textured, rear three-quarter view'},
+           {id:4,src:'bus-wire-front-3q.jpg', cap:'Wireframe, front three-quarter'},
+           {id:5,src:'bus-wire-rear-3q.jpg', cap:'Wireframe, rear three-quarter'},
+           {id:6,src:'bus-wire-side.jpg', cap:'Wireframe, side'},
+           {id:7,src:'bus-wire-side-2.jpg', cap:'Wireframe, other side'},
+           {id:8,src:'bus-wire-front.jpg', cap:'Wireframe, front'},
+           {id:9,src:'bus-wire-rear.jpg', cap:'Wireframe, rear'},
+           {id:10,src:'bus-stop-shelter.jpg', cap:'Bus stop shelter'},
+           {id:11,src:'bus-stop-shelter-wide.jpg', cap:'Bus stop tile'},
+           {id:12,src:'bus-stop-street-lights-clay.jpg', cap:'Stop and street lights, clay render'},
+           {id:13,src:'bus-stop-ingame-top.jpg', cap:'In the driving scene, from above'},
+           {id:14,src:'bus-stop-ingame-street.jpg', cap:'In the driving scene, street level'},
+           {id:15,src:'bus-stop-ingame-arrival.jpg', cap:'In the driving scene, arriving bus'},
+         ] }">
+        <template x-for="s in slides" :key="s.id">
+          <div class="ar-mosaic-item">
+            <img :src="s.src" :alt="s.cap" loading="lazy" style="cursor: zoom-in;" @click="openLightbox(s.src, s.cap, slides)" />
+            <div class="caption" x-text="s.cap"></div>
+          </div>
+        </template>
+      </div>
+
+      <hr class="ar-divider" />
+
+      <h3 id="van" class="ar-section-title ar-reveal" style="scroll-margin-top:5rem;">Delivery Van</h3>
+      <p class="ar-section-sub">// 24,163 TRIS · FULL SCENE</p>
+      <div class="ar-media-input ar-reveal">
+        <p class="ar-media-input-text">A delivery van in PostNL livery with opening rear doors and a sliding side door. The full scene comes in at 24,163 triangles.</p>
+      </div>
+      <div class="ar-mosaic ar-reveal" x-data="{ slides:[
+           {id:1,src:'van-front-3q.jpg', cap:'Front three-quarter view'},
+           {id:2,src:'van-side-door-open.jpg', cap:'Sliding side door open'},
+           {id:3,src:'van-rear-doors-open.jpg', cap:'Rear doors open'},
+           {id:4,src:'van-rear-doors-open-2.jpg', cap:'Rear doors open, other side'},
+           {id:5,src:'van-wire-left.jpg', cap:'Wireframe, left side'},
+           {id:6,src:'van-wire-right.jpg', cap:'Wireframe, right side'},
+           {id:7,src:'van-wire-front.jpg', cap:'Wireframe, front'},
+           {id:8,src:'van-wire-rear.jpg', cap:'Wireframe, rear'},
+         ] }">
+        <template x-for="s in slides" :key="s.id">
+          <div class="ar-mosaic-item">
+            <img :src="s.src" :alt="s.cap" loading="lazy" style="cursor: zoom-in;" @click="openLightbox(s.src, s.cap, slides)" />
+            <div class="caption" x-text="s.cap"></div>
+          </div>
+        </template>
+      </div>
+
+      <hr class="ar-divider" />
+
+      <h3 id="train" class="ar-section-title ar-reveal" style="scroll-margin-top:5rem;">Intercity Train</h3>
+      <p class="ar-section-sub">// ≈55,000 TRIS · CAB CAR + WAGON</p>
+      <div class="ar-media-input ar-reveal">
+        <p class="ar-media-input-text">A Dutch intercity train (the Koploper) with a cab car and a passenger wagon. Each carriage is split into body, details, windows and four wheel sets, about 55,000 triangles for the two carriages together.</p>
+      </div>
+      <div class="ar-mosaic ar-reveal" x-data="{ slides:[
+           {id:1,src:'train-textured-3q.jpg', cap:'Textured cab car and wagon'},
+           {id:2,src:'train-textured-full.jpg', cap:'Full train, textured'},
+           {id:3,src:'train-ingame-crossing.jpg', cap:'In the driving scene at the level crossing'},
+           {id:4,src:'train-ingame-front.jpg', cap:'In the driving scene, front'},
+           {id:5,src:'train-ingame-side.jpg', cap:'In the driving scene, side'},
+           {id:6,src:'train-wire-3q.jpg', cap:'Wireframe, three-quarter'},
+           {id:7,src:'train-wire-side.jpg', cap:'Wireframe, side'},
+           {id:8,src:'train-wire-side-2.jpg', cap:'Wireframe, other side'},
+           {id:9,src:'train-wire-front.jpg', cap:'Wireframe, front'},
+         ] }">
+        <template x-for="s in slides" :key="s.id">
+          <div class="ar-mosaic-item">
+            <img :src="s.src" :alt="s.cap" loading="lazy" style="cursor: zoom-in;" @click="openLightbox(s.src, s.cap, slides)" />
+            <div class="caption" x-text="s.cap"></div>
+          </div>
+        </template>
+      </div>
+
+      <hr class="ar-divider" />
+
+      <h3 id="crossing" class="ar-section-title ar-reveal" style="scroll-margin-top:5rem;">Railway Level Crossing</h3>
+      <p class="ar-section-sub">// ≈5,800 TRIS BARRIER · ≈8,300 TRIS WITH SIGNAL POLE</p>
+      <div class="ar-media-input ar-reveal">
+        <p class="ar-media-input-text">A Dutch railway level crossing: the barrier arm on its base with warning lights, and a large signal pole. The barrier assembly is about 5,800 triangles, or about 8,300 together with the large signal pole. The barrier mechanism is modelled in detail for close-up views.</p>
+      </div>
+      <div class="ar-mosaic ar-reveal" x-data="{ slides:[
+           {id:1,src:'crossing-overview.jpg', cap:'Level crossing overview'},
+           {id:2,src:'crossing-wire.jpg', cap:'Wireframe overview'},
+           {id:3,src:'crossing-barrier-mech-1.jpg', cap:'Barrier mechanism'},
+           {id:4,src:'crossing-barrier-mech-2.jpg', cap:'Barrier mechanism, side'},
+           {id:5,src:'crossing-barrier-mech-3.jpg', cap:'Barrier mechanism, from above'},
+         ] }">
+        <template x-for="s in slides" :key="s.id">
+          <div class="ar-mosaic-item">
+            <img :src="s.src" :alt="s.cap" loading="lazy" style="cursor: zoom-in;" @click="openLightbox(s.src, s.cap, slides)" />
+            <div class="caption" x-text="s.cap"></div>
+          </div>
+        </template>
+      </div>
+
+    </div><!-- /ar-page -->
+
+    <footer class="ar-footer">
+    <nav class="ar-footer-links" aria-label="More from ArtRevolt">
+      <a href="https://artrevolt.gallery/blog/">Blog</a>
+      <a href="https://artrevolt.gallery/">Gallery &#8599;</a>
+      <a href="https://artrevolt.gallery/blog/#subscribe" class="ar-footer-cta">Newsletter</a>
+    </nav>
+    <p class="ar-footer-copy">&copy; 2026 ArtRevolt · Vasil Grancharov &nbsp;·&nbsp; Enschede, Netherlands</p>
+  </footer>
+
+    <!-- PREV / NEXT -->
+    <div class="ar-footer-nav">
+      <a class="ar-footer-nav-btn" href="/Projects/TG/TinyGiants.html">
+        <img class="thumb" src="/icons/aoc_keyboard.gif" alt="TinyGiants" />
+        <span class="label">TinyGiants Productions</span>
+      </a>
+      <a class="ar-footer-nav-btn" style="flex-direction:row-reverse;" href="/Projects/Tornado/TornadoStudios.html">
+        <img class="thumb" src="/Projects/Tornado/FC_wirefr.gif" alt="Tornado Studios" />
+        <span class="label">Tornado Studios</span>
+      </a>
+    </div>
+
+  </body>
+  <!-- LIGHTBOX OVERLAY -->
+  <template x-if="lightbox">
+    <div class="lightbox-backdrop" @click="closeLightbox()" @keydown.escape.window="closeLightbox()"
+      @keydown.arrowleft.window="prevImage()" @keydown.arrowright.window="nextImage()">
+
+      <button class="lightbox-close" @click="closeLightbox()">✕ Close</button>
+
+      <!-- Image + split click zones -->
+      <div style="position:relative; display:inline-flex;" @click.stop>
+
+        <img class="lightbox-img" :src="lightbox" :alt="lightboxCaption" />
+
+        <!-- LEFT half — previous -->
+        <div style="position:absolute; inset:0; width:50%; cursor:w-resize; z-index:2;" @click="prevImage()"></div>
+
+        <!-- RIGHT half — next -->
+        <div style="position:absolute; inset:0; left:50%; width:50%; cursor:e-resize; z-index:2;" @click="nextImage()">
+        </div>
+
+      </div>
+
+      <!-- Counter -->
+      <div class="lightbox-caption">
+        <span x-text="lightboxCaption"></span>
+        <template x-if="lightboxGallery.length > 1">
+          <span style="margin-left:1rem; opacity:0.4;"
+            x-text="(lightboxIndex + 1) + ' / ' + lightboxGallery.length"></span>
+        </template>
+      </div>
+
+    </div>
+  </template>
+</div>
+
+</html>

@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MR with Controllers — Art Gallery Interactive · ArtRevolt</title>
+  <meta name="description" content="The first interactive version of Art Gallery Interactive: a Mixed Reality experience on Meta Quest, played with motion controllers." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Exo+2:ital,wght@0,100..900;1,100..900&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/css/artrevolt-style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <style>
+    /* ── AGI-SPECIFIC STYLES ──────────────────── */
+
+    /* Chapter number badge */
+    .agi-chapter-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .agi-chapter-badge .num {
+      font-family: var(--font-display);
+      font-size: 3.5rem;
+      font-weight: 700;
+      line-height: 1;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(0, 229, 255, 0.2);
+      letter-spacing: -0.02em;
+      margin-right: 0.25rem;
+    }
+
+    /* XR Mode indicator pills */
+    .agi-mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.3rem 0.75rem;
+      border-radius: 0;
+      border: 1px solid;
+    }
+
+    .agi-mode-pill.mode-360 {
+      color: var(--accent-gold);
+      border-color: rgba(240, 192, 64, 0.4);
+      background: rgba(240, 192, 64, 0.06);
+    }
+
+    .agi-mode-pill.mode-mr {
+      color: var(--accent-cyan);
+      border-color: rgba(0, 229, 255, 0.4);
+      background: rgba(0, 229, 255, 0.06);
+    }
+
+    .agi-mode-pill.mode-ar {
+      color: var(--accent-green);
+      border-color: rgba(57, 255, 138, 0.4);
+      background: rgba(57, 255, 138, 0.06);
+    }
+
+    .agi-mode-pill::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 6px currentColor;
+      flex-shrink: 0;
+    }
+
+    /* Status tag */
+    .agi-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      border: 1px solid var(--border-dim);
+      padding: 0.2rem 0.5rem;
+    }
+
+    .agi-status.wip {
+      color: var(--accent-gold);
+      border-color: rgba(240, 192, 64, 0.3);
+    }
+
+    .agi-status.done {
+      color: var(--accent-green);
+      border-color: rgba(57, 255, 138, 0.3);
+    }
+
+    .agi-status.demo {
+      color: var(--accent-cyan);
+      border-color: rgba(0, 229, 255, 0.3);
+    }
+
+    /* Media placeholder (for images/video you'll add later) */
+    .agi-media-slot {
+      border: 1px dashed var(--border-glow);
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 3rem 2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .agi-media-slot::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(rgba(0, 229, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.02) 1px, transparent 1px);
+      background-size: 30px 30px;
+      pointer-events: none;
+    }
+
+    .agi-media-slot .slot-icon {
+      font-size: 2.5rem;
+      opacity: 0.4;
+    }
+
+    .agi-media-slot .slot-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .agi-media-slot .slot-hint {
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.2);
+      font-style: italic;
+    }
+
+    /* Actual media (image or video) when present */
+    .agi-media {
+      border: 1px solid var(--border-glow);
+      overflow: hidden;
+      margin: 1.5rem 0;
+    }
+
+    .agi-media img,
+    .agi-media video {
+      width: 100%;
+      display: block;
+    }
+
+    /* Two-column media grid */
+    .agi-media-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      border: 1px solid var(--border-glow);
+      margin: 1.5rem 0;
+    }
+
+    .agi-media-2col img,
+    .agi-media-2col video {
+      width: 100%;
+      display: block;
+    }
+
+    /* Dev notes block */
+    .agi-dev-note {
+      background: rgba(240, 192, 64, 0.04);
+      border: 1px solid rgba(240, 192, 64, 0.2);
+      border-left: 3px solid var(--accent-gold);
+      padding: 1rem 1.25rem;
+      margin: 1.5rem 0;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    .agi-dev-note strong {
+      color: var(--accent-gold);
+      display: block;
+      margin-bottom: 0.35rem;
+      letter-spacing: 0.1em;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+    }
+
+    /* Chapter separator with label */
+    .agi-chapter-sep {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      margin: 4rem 0 2rem;
+    }
+
+    .agi-chapter-sep .line {
+      flex: 1;
+      height: 1px;
+      background: var(--border-dim);
+    }
+
+    .agi-chapter-sep .label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Spec table */
+    .agi-spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      margin: 1.25rem 0;
+    }
+
+    .agi-spec-table tr {
+      border-bottom: 1px solid var(--border-dim);
+    }
+
+    .agi-spec-table td {
+      padding: 0.5rem 0.75rem;
+      vertical-align: top;
+    }
+
+    .agi-spec-table td:first-child {
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 0.68rem;
+      width: 140px;
+      border-right: 1px solid var(--border-dim);
+    }
+
+    .agi-spec-table td:last-child {
+      color: var(--text-primary);
+    }
+
+    @media (max-width: 640px) {
+      .agi-media-2col {
+        grid-template-columns: 1fr;
+      }
+
+      .agi-chapter-badge .num {
+        font-size: 2.5rem;
+      }
+    }
+
+    /* ── HUB + SUB-PAGE ADDITIONS ──────────────── */
+    .agi-lede { font-size: 1.05rem; line-height: 1.8; color: #cfd8ee; max-width: 820px; }
+    .agi-lede a, .agi-text a { color: var(--accent-cyan); }
+    .agi-text { font-size: 1rem; line-height: 1.8; color: #cfd8ee; max-width: 820px; }
+    .agi-text strong { color: var(--text-primary); }
+    .agi-text ul { padding-left: 1.2rem; }
+    .agi-text li { margin: 0.35rem 0; }
+    .agi-callout { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; justify-content: space-between;
+      background: var(--bg-card); border: 1px solid var(--border-glow); border-left: 3px solid var(--accent-magenta);
+      padding: 1.1rem 1.4rem; margin: 2rem 0; }
+    .agi-callout p { margin: 0; color: #cfd8ee; line-height: 1.6; }
+    .agi-callout a.btn { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--bg-deep); background: var(--accent-cyan); padding: 0.6rem 1rem; text-decoration: none; white-space: nowrap; }
+    .agi-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--border-dim);
+      border: 1px solid var(--border-dim); margin: 1.5rem 0; }
+    .agi-stats div { background: var(--bg-card); padding: 1rem 1.1rem; }
+    .agi-stats b { display: block; font-family: var(--font-display); font-size: 1.9rem; color: var(--text-primary); line-height: 1.1; }
+    .agi-stats span { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; color: var(--text-muted); }
+    .agi-photo { border: 1px solid var(--border-glow); margin: 1.5rem 0; }
+    .agi-photo img { width: 100%; display: block; }
+    .agi-cap { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); margin: 0.5rem 0 1.5rem; line-height: 1.6; }
+    .agi-gestures { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+    .agi-gestures div { background: var(--bg-card); border: 1px solid var(--border-dim); border-top: 2px solid var(--accent-cyan); padding: 1rem; }
+    .agi-gestures b { display: block; font-family: var(--font-display); font-size: 1.1rem; margin-bottom: 0.3rem; }
+    .agi-gestures span { color: var(--text-muted); font-size: 0.92rem; line-height: 1.55; }
+    .agi-media-2col > img { aspect-ratio: 4 / 3; object-fit: cover; height: auto; }
+    .yt { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid var(--border-glow); overflow: hidden; }
+    .yt button { all: unset; cursor: pointer; position: absolute; inset: 0; display: block; }
+    .yt img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.85; transition: opacity 0.25s; }
+    .yt button:hover img, .yt button:focus-visible img { opacity: 1; }
+    .yt button::after { content: ""; position: absolute; left: 50%; top: 50%; width: 68px; height: 48px; transform: translate(-50%, -50%);
+      background: rgba(5, 8, 16, 0.8) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z' fill='%2300e5ff'/%3E%3C/svg%3E") center / 28px no-repeat;
+      border: 1px solid var(--accent-cyan); border-radius: 12px; }
+    .yt button:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: -2px; }
+    .yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .yt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin: 1.5rem 0; }
+    .yt-grid p { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted); margin: 0.45rem 0 0; line-height: 1.5; }
+    @media (max-width: 700px) { .yt-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <!-- HOVER TRIGGER STRIP -->
+  <div class="ar-nav-trigger" x-data @mouseenter="$dispatch('nav-open')" @touchstart.passive="$dispatch('nav-toggle')">
+  </div>
+
+  <!-- NAV BAR -->
+  <nav class="ar-nav" x-data="{
+         open: false,
+         atTop: true,
+         init() {
+           this.atTop = window.scrollY < window.innerHeight * 0.08;
+           window.addEventListener('scroll', () => {
+             this.atTop = window.scrollY < window.innerHeight * 0.08;
+             if (this.atTop) this.open = false;
+           }, { passive: true });
+         }
+       }" :class="{ 'is-open': open || atTop }" @nav-open.window="if (!atTop) open = true"
+    @nav-toggle.window="open = !open" @mouseleave="if (!atTop) open = false" @keydown.escape.window="open = false">
+
+    <!-- Logo -->
+    <a href="/" class="ar-logo">
+      Art<span class="accent">Revolt</span>
+    </a>
+
+    <!-- Hamburger -->
+    <button class="ar-hamburger" @click="open = !open" :aria-expanded="open" aria-label="Toggle menu">
+      <div class="stripe stripe-1"></div>
+      <div class="stripe stripe-2"></div>
+      <div class="stripe stripe-3"></div>
+    </button>
+
+    <!-- Dropdown -->
+    <div class="ar-dropdown" x-show="open" x-transition:enter="transition duration-150 ease-out"
+      x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
+      x-transition:leave="transition duration-100 ease-in" x-transition:leave-start="opacity-100 translate-y-0"
+      x-transition:leave-end="opacity-0 -translate-y-1" @click.outside="open = false">
+
+      <ul class="ar-nav-links">
+        <li><a href="/">Home</a></li>
+        <li><a href="https://artrevolt.gallery/" class="ar-nav-external">Gallery &amp; Blog &#8599;</a></li>
+        <li><a href="/CV_Vasil-Grancharov.html">CV</a></li>
+        <li><a href="/Contacts.html">Contact</a></li>
+      </ul>
+
+      <div class="ar-dropdown-divider"></div>
+
+      <div class="ar-dropdown-social">
+        <a href="https://linkedin.com/in/vasil-grancharov" target="_blank" rel="noopener">
+          <svg fill="currentColor" viewBox="0 0 448 512">
+            <path
+              d="M100.28 448H7.4V148.9h92.88zM53.82 108.1C24.39 108.1 0 83.44 0 53.89 0 24.33 24.39 0 53.82 0s53.82 24.33 53.82 53.89c0 29.55-24.39 54.21-53.82 54.21zM447.9 448h-92.68V302.4c0-34.7-.7-79.3-48.3-79.3-48.3 0-55.7 37.7-55.7 76.7V448H158.2V148.9h88.9v40.8h1.3c12.4-23.5 42.5-48.3 87.4-48.3 93.5 0 110.7 61.5 110.7 141.3V448z" />
+          </svg>
+          LinkedIn
+        </a>
+        <a href="https://x.com/Art_Revolt" target="_blank" rel="noopener">
+          <svg fill="currentColor" viewBox="0 0 24 24">
+            <path
+              d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.835L1.254 2.25H8.08l4.253 5.622 5.91-5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+          </svg>
+          X / Twitter
+        </a>
+      </div>
+
+    </div>
+  </nav>
+  <div class="ar-page" style="padding-top:6rem;">
+    <nav class="ar-breadcrumb">
+      <a href="/index.html">Work</a>
+      <span class="sep">/</span>
+      <a href="AGI.html">Art Gallery Interactive</a>
+      <span class="sep">/</span>
+      <span class="current">MR with Controllers</span>
+    </nav>
+    <div class="ar-reveal" style="margin-bottom:1rem;">
+      <div class="agi-chapter-badge">
+        <span class="num">02</span>
+        <span class="agi-mode-pill mode-mr">Mixed Reality</span>
+        <span class="agi-status done">First version</span>
+      </div>
+      <h1 class="ar-section-title" style="margin-top:0.5rem;">MR Experience with Controllers</h1>
+      <p class="ar-section-sub">// PASSTHROUGH · META QUEST · MOTION CONTROLLERS · INTERACTIVE</p>
+    </div>
+
+    <div class="ar-summary-card ar-reveal" style="border-left-color:var(--accent-cyan);">
+      <div>
+        <p>The first interactive version layers the virtual gallery over the user's real physical space using Meta Quest
+          passthrough. Visitors wearing the headset see their actual room augmented with world portals linked to the
+          corresponding
+          painting, and interactive elements altering the environment in bio diversity. A game-mode layer introduces
+          interaction
+          mechanics — interacting with AI agent -NPC to aquire information about the artworks, reading information
+          panels, and navigating between Canvas worlds — making
+          the experience exploratory rather than passive.</p>
+        <div class="ar-tech-stack">
+          <span class="ar-tech-tag engine">Unreal Engine 5</span>
+          <span class="ar-tech-tag">Meta XR SDK</span>
+          <span class="ar-tech-tag">Mixed Reality Passthrough</span>
+          <span class="ar-tech-tag">Scene Understanding</span>
+          <span class="ar-tech-tag">Spatial Anchors</span>
+          <span class="ar-tech-tag">Motion Controllers</span>
+          <span class="ar-tech-tag">Meta Quest 2 / 3</span>
+          <span class="ar-tech-tag">Blueprint / C++</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Spec table -->
+    <table class="agi-spec-table ar-reveal">
+      <tr>
+        <td>Platform</td>
+        <td>PC tethered running on Meta Quest 2 / 3S</td>
+      </tr>
+      <tr>
+        <td>SDK</td>
+        <td>Meta XR SDK — Mixed Reality Utility Kit (MRUK)</td>
+      </tr>
+      <tr>
+        <td>Room Mapping</td>
+        <td>Scene Understanding API — walls, floor, ceiling, furniture</td>
+      </tr>
+      <tr>
+        <td>Interaction</td>
+        <td>Motion controllers — teleport, grab, inspect, navigate</td>
+      </tr>
+      <tr>
+        <td>Rendering</td>
+        <td>UE5 Deferred Renderer — Higher Quality Rendering Settings</td>
+      </tr>
+      <tr>
+        <td>Target FPS</td>
+        <td>60 fps on PC tether</td>
+      </tr>
+    </table>
+
+    <!-- Media placeholders -->
+    <div class="agi-media-2col ar-reveal">
+      <div class="agi-media-slot">
+        <img src="001_Intro.gif" alt="Worlds of Color"
+        style="border:1px solid var(--border-glow);margin-top:0.75rem;border-radius:2px;">
+        <div class="slot-label">Worlds of Color - Overview</div>
+      </div>
+
+      <div class="agi-media-slot">
+        <img src="002_UV.gif" alt="UV Effect"
+        style="border:1px solid var(--border-glow);margin-top:0.75rem;border-radius:2px;">
+        <div class="slot-label">Fluorescent-UV post-process style</div>
+      </div>
+    </div>
+
+    <div class="agi-media ar-reveal">
+      <div class="agi-media-slot" style="min-height:280px;">
+        <img src="003_Underwater.gif" alt="Interaction"
+        style="border:1px solid var(--border-glow);margin-top:0.75rem;border-radius:2px;">
+        <div class="slot-label">World diversity - Interaction Walkthrough</div>
+      </div>
+    </div>
+
+    <div class="agi-media-2col ar-reveal">
+      <div class="agi-media-slot">
+        <img src="004_Teleport.gif" alt="Teleportation"
+        style="border:1px solid var(--border-glow);margin-top:0.75rem;border-radius:2px;">
+        <div class="slot-label">Teleportation mobility</div>
+      </div>
+
+      <div class="agi-media-slot">
+        <img src="005_Loop_of_Life.gif" alt="Loop of Life"
+        style="border:1px solid var(--border-glow);margin-top:0.75rem;border-radius:2px;">
+        <div class="slot-label">Loop of Life — first prototype</div>
+      </div>
+    </div>
+
+    <div class="agi-media ar-reveal">
+      <div class="agi-media-slot" style="min-height:280px;">
+        <img src="006_Beyond_the_Consciousness.gif" alt="Beyond the Consciousness"
+        style="border:1px solid var(--border-glow);margin-top:0.75rem;border-radius:2px;">
+        <div class="slot-label">Beyond the Consciousness — first prototype</div>
+      </div>
+    </div>
+    <!-- Editable notes -->
+    <div class="ar-media-input ar-reveal">
+      <p class="ar-media-input-text" title="Click to edit">
+        As a solo developer and an aspiring artist, the challenge is to balance the technical implementation of MR features with the artistic vision of the gallery.
+         The focus is on creating a compelling and immersive experience that captures the essence of the original artworks while leveraging the unique capabilities of Mixed Reality.
+      </p>
+    </div>
+
+    <div class="agi-dev-note ar-reveal">
+      <strong>// Dev Note</strong>
+      This prototype is a playground for experimenting with Mixed Reality interactions and visual styles. The goal is to find a sweet spot where the MR features enhance the artistic experience
+       without overwhelming it, while also ensuring that the technical implementation is feasible for a solo developer.  The future plan includes refining the interactions, optimizing performance,
+       and expanding the content to cover more artworks and themes from the gallery.<br> In addition, a BSI (Brain-Computer Interface) layer is being explored as a long-term vision, 
+       which would allow users to interact with the gallery using neural inputs, creating a deeper connection between the art and the audience.
+    </div>
+
+    <div class="agi-callout ar-reveal">
+      <p>This controller version was the foundation. For the 2026 exhibitions it was rebuilt around hand tracking, so visitors need no controllers at all.</p>
+      <a class="btn" href="agi-hand-tracking.html">See the hand-tracking version →</a>
+    </div>
+  </div><!-- /ar-page -->
+  <footer class="ar-footer">
+    <nav class="ar-footer-links" aria-label="More from ArtRevolt">
+      <a href="https://artrevolt.gallery/blog/">Blog</a>
+      <a href="https://artrevolt.gallery/">Gallery &#8599;</a>
+      <a href="https://artrevolt.gallery/blog/#subscribe" class="ar-footer-cta">Newsletter</a>
+    </nav>
+    <p class="ar-footer-copy">&copy; 2026 ArtRevolt · Vasil Grancharov &nbsp;·&nbsp; Enschede, Netherlands</p>
+  </footer>
+  <div class="ar-footer-nav">
+    <a class="ar-footer-nav-btn" href="agi-360.html">
+      <img class="thumb" src="WoC_360.jpg" alt="360° video experience" style="object-fit:cover;" />
+      <span class="label">360° video experience</span>
+    </a>
+    <a class="ar-footer-nav-btn" style="flex-direction:row-reverse;" href="agi-hand-tracking.html">
+      <img class="thumb" src="ht/flying-woc.jpg" alt="MR with hand tracking" style="object-fit:cover;" />
+      <span class="label">MR with hand tracking</span>
+    </a>
+  </div>
+</body>
+</html>
